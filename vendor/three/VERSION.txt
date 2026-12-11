@@ -1,0 +1,3 @@
+three.js 0.170.0
+Source: https://registry.npmjs.org/three/-/three-0.170.0.tgz (build/three.module.min.js and selected examples/jsm, unmodified)
+Licence: MIT, see LICENSE

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jurassic Park: Revenge of Jeff Goldblum</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/", "rapier": "./vendor/rapier/rapier.es.js" } }
+</script>
+</head>
+<body>
+<div id="hurt"></div>
+<div id="venom-blind" aria-hidden="true"></div>
+
+<div id="hud" hidden>
+  <div class="panel objective" data-hud="objective">
+    <small>OBJECTIVE</small>
+    <div id="objective-text">Clear the Velociraptor pack at the main gate</div>
+    <div class="row"><span id="objective-count"></span><span id="pointer"><i id="arrow">▲</i> <span id="range"></span></span></div>
+  </div>
+  <div id="pack-list" class="panel pack-list">
+    <div data-pack="raptors">Velociraptor <span>5 / 5</span></div>
+    <div data-pack="dilophosaurus">Dilophosaurus <span>4 / 4</span></div>
+    <div data-pack="triceratops">Triceratops <span>3 / 3</span></div>
+    <div data-pack="trex">T-Rex <span>1 / 1</span></div>
+  </div>
+  <div class="panel grid-status">
+    <small>PADDOCK GRID</small>
+    <div class="big" id="grid-state">ONLINE</div>
+  </div>
+  <ul id="prompts">
+    <li data-prompt="move"><kbd>WASD</kbd> Move</li>
+    <li data-prompt="sprint"><kbd>Shift</kbd> Sprint</li>
+    <li data-prompt="aim"><kbd>Right mouse</kbd> Aim</li>
+    <li data-prompt="shoot"><kbd>Left mouse</kbd> Shoot</li>
+    <li data-prompt="reload"><kbd>R</kbd> Reload</li>
+    <li data-prompt="interact"><kbd>E</kbd> Vehicle · gate · breaker</li>
+    <li data-prompt="jump"><kbd>Space</kbd> Jump · <kbd>F</kbd> Climb fence</li>
+   <li><kbd>1 / 2</kbd> Weapon · <kbd>F8</kbd> View</li>
+  </ul>
+  <div class="panel health" data-hud="health">
+    <small>JEFF</small>
+    <div class="big" id="hp">150</div>
+    <div class="bar"><div id="hpbar"></div></div>
+  </div>
+  <div class="panel ammo" data-hud="ammo">
+    <svg class="gunicon rifle-icon" viewBox="0 0 120 36" role="img" aria-label="Rifle">
+      <path d="M2 14 L26 11 L30 9 H74 V12 H98 V9 H102 V12 H118 V16 H98 V19 H72 L68 21 L74 33 L64 35 L56 21 H48 L44 31 L36 30 L39 19 H30 L4 27 Z"/>
+    </svg>
+    <svg class="gunicon shotgun-icon" viewBox="0 0 120 36" role="img" aria-label="Shotgun" hidden>
+      <path d="M3 13 L19 9 L33 12 L42 15 L84 15 L84 19 L43 19 L35 23 L27 22 L30 19 L18 19 L13 30 L6 30 L10 18 L3 18 Z"/>
+      <path d="M44 20 L54 20 L57 32 L48 34 Z M84 12 L116 12 L116 15 L84 15 Z M84 18 L116 18 L116 21 L84 21 Z M115 11 L120 11 L120 16 L115 16 Z M115 17 L120 17 L120 22 L115 22 Z M63 19 L77 19 L78 23 L63 23 Z"/>
+    </svg>
+    <div><span class="big" id="mag">30</span> <span class="of">/ <span id="reserve">90</span></span></div>
+    <small id="ammonote"></small>
+  </div>
+  <div id="crosshair"></div>
+  <div id="hitmarker">✕</div>
+  <div id="interact" hidden></div>
+  <div id="chase" hidden><strong>T-REX CHASE</strong><span>Gap <b id="chase-gap">—</b></span><small>OUTRUN IT</small><div class="chase-track"><i id="chase-fill"></i></div></div>
+</div>
+
+<div class="banner" data-banner="gate-secured" hidden><strong>MAIN GATE SECURED</strong><span>Five fewer raptors. Zero apologies.</span></div>
+<section id="victory" class="veil" hidden><div class="card"><h2>ISLAND SAVED</h2><p>The park is yours again. Nature remains unconvinced.</p><button data-action="roam">Keep roaming</button><button data-action="restart" class="quiet">Restart</button></div></section>
+<div id="subtitle" hidden></div>
+
+<section class="title" data-screen="title">
+  <div class="titlecard">
+    <p class="over">ISLA SAUNA · UNDER NEW MANAGEMENT</p>
+    <h1><span>JURASSIC PARK</span> REVENGE OF<br>JEFF GOLDBLUM</h1>
+    <p class="start">Press <kbd>Enter</kbd> or click to start</p>
+     <p class="keys">WASD move · Space jump · E enter Jeep · F climb a dead fence · F8 view · Esc pause · M mute</p>
+  </div>
+</section>
+
+<section class="intro" data-screen="intro" hidden>
+  <div id="skip" hidden><kbd>Enter</kbd> skip</div>
+</section>
+
+<section class="veil" data-screen="paused" hidden>
+  <div class="card">
+    <h2>PARK CLOSED FOR A MOMENT</h2>
+    <button data-action="resume">Resume (Esc)</button>
+    <button data-action="restart" class="quiet">Restart</button>
+    <label><input type="checkbox" id="opt-subs" checked> Subtitles</label>
+    <label><input type="checkbox" id="opt-motion"> Reduced motion</label>
+    <label><input type="checkbox" id="opt-invert"> Invert mouse Y</label>
+    <label>Mouse sensitivity <input type="range" id="opt-sense" min="0.3" max="2.5" step="0.1" value="1"></label>
+  </div>
+</section>
+
+<section class="veil death" data-screen="dead" hidden>
+  <div class="card"><h2>YOU WERE EATEN</h2><p>Back to the helipad. Dead dinosaurs stay dead.</p></div>
+</section>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

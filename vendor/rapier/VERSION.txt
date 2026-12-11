@@ -1,0 +1,3 @@
+Rapier (@dimforge/rapier3d-compat) 0.14.0
+Source: https://registry.npmjs.org/@dimforge/rapier3d-compat/-/rapier3d-compat-0.14.0.tgz (rapier.es.js, unmodified)
+Licence: Apache-2.0, see LICENSE
