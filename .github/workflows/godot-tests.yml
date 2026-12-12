@@ -1,0 +1,36 @@
+name: Godot tests
+
+on:
+  push:
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-tests.yml"
+  pull_request:
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  headless-tests:
+    name: Headless gameplay tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: godot
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import the project
+        run: godot --headless --path . --import
+
+      - name: Run the gameplay test suite
+        run: godot --headless --path . --script res://tests/run_tests.gd

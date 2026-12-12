@@ -84,6 +84,40 @@ func run(tree: SceneTree) -> void:
 	equal(player.global_position, Vector3(0.0, 0.0, 16.0), "restart returns Jeff to the start")
 	equal(player.weapon_host.current_state().magazine, 30, "restart refills the rifle")
 
+	# Reload completion has to reach the HUD on its own: no follow-up shot and
+	# no weapon switch.
+	var rifle_state := player.weapon_host.current_state()
+	rifle_state.magazine = 12
+	check(player.weapon_host.reload(), "reload starts")
+	equal(encounter.hud.weapon_label.text, "RELOADING", "the HUD shows the reload")
+	player.weapon_host.tick(2.0)
+	equal(rifle_state.magazine, 30, "the magazine refills")
+	equal(encounter.hud.weapon_label.text, "PARK RIFLE", "the HUD clears the reload by itself")
+
+	# Close range: the shot converges on the crosshair rather than running
+	# parallel to it from the camera, so a raptor at 2 m takes the hit.
+	var close_raptor: Creature = encounter.roster()[0]
+	close_raptor.set_physics_process(false)
+	close_raptor.global_position = Vector3(0.0, 0.0, 14.0)
+	close_raptor.rotation.y = 0.0
+	await tree.physics_frame
+	var muzzle := player.get_node("AimTarget") as Node3D
+	var shot_line := player.weapon_host.aim_direction()
+	var to_target := close_raptor.global_position + Vector3(0.0, 1.0, 0.0) - muzzle.global_position
+	check(to_target.cross(shot_line).length() < 0.6, "the shot line passes through the raptor beside the camera axis")
+	var close_health := close_raptor.remaining_health()
+	player.weapon_host.current_state().tick(1.0)
+	check(player.weapon_host.try_fire(), "a point-blank shot fires")
+	await tree.physics_frame
+	check(close_raptor.remaining_health() < close_health, "a 2 m shot damages the raptor")
+	close_raptor.take_damage(1000.0)
+	await tree.physics_frame
+	# Killing the only raptor clears the encounter, so the next check needs a
+	# fresh roster.
+	encounter.start_encounter()
+	await tree.physics_frame
+	await tree.physics_frame
+
 	# Hitscan pipeline: a shot in front of the camera damages the raptor, and
 	# sustained fire kills it, which clears the encounter.
 	var target_raptor: Creature = encounter.roster()[0]
@@ -108,6 +142,19 @@ func run(tree: SceneTree) -> void:
 	encounter.start_encounter()
 	await tree.physics_frame
 	await tree.physics_frame
+
+	# Repeated restarts must not accumulate corpses or orphaned creature nodes.
+	for round_index in range(3):
+		var victim: Creature = encounter.roster()[0]
+		victim.take_damage(1000.0)
+		await tree.physics_frame
+		equal(encounter.body_count(), 1, "round %d: the corpse is tracked" % round_index)
+		encounter.start_encounter()
+		await tree.physics_frame
+		await tree.physics_frame
+		equal(encounter.creature_node_count(), 1, "round %d: restart leaves one creature node" % round_index)
+		equal(encounter.body_count(), 0, "round %d: restart clears the corpses" % round_index)
+		equal(encounter.roster().size(), 1, "round %d: restart rebuilds the roster" % round_index)
 
 	# Death schedules a respawn and the respawn restarts the encounter.
 	player.take_damage(1000.0)

@@ -1,6 +1,7 @@
-# Godot editor cache and imported artefacts
+# Godot editor cache, exported builds and imported artefacts
 .godot/
 export/
+build/
 *.tmp
 
 # Live-inspection harness installed by gda-daemon

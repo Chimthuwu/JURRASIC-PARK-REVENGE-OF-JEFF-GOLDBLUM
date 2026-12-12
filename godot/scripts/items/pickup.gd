@@ -3,10 +3,12 @@ extends Node3D
 ## A crate the player takes with E. Data-driven: the PickupData resource says
 ## whether it restores health or reserve ammo, and which weapon that ammo fits.
 ##
-## Owns: visibility and its respawn timer.
-## Depends on: the player's WeaponHost/Health through take(player).
-## Failure cases: a full reserve or full health refuses the pickup and leaves
-## the crate in the world instead of wasting it.
+## Owns: availability, visibility and the respawn timer.
+## Depends on: the player's WeaponHost/Health through can_take(player)/take(player).
+## Failure cases: a full reserve or full health refuses the pickup, and the
+## prompt disappears instead of offering something that cannot be taken; a
+## respawn delay of zero or less restores the crate on the next frame rather
+## than leaving it hidden until something else wakes the timer.
 
 signal taken(pickup: Pickup)
 
@@ -14,6 +16,10 @@ signal taken(pickup: Pickup)
 @export var collected := false
 
 var _cooldown := 0.0
+## True from the moment a crate is consumed until it is restored. Separate from
+## the timer so a zero-second respawn still passes through one frame of
+## "unavailable" instead of being immediately takeable again.
+var _respawn_pending := false
 var _crate: Node3D
 var _time := 0.0
 
@@ -23,8 +29,24 @@ func _ready() -> void:
 	_build()
 
 
-func can_take(_player: Player) -> bool:
-	return data != null and _cooldown <= 0.0
+## Whether this crate can be picked up right now, including whether the player
+## has room for its contents.
+func can_take(player: Player) -> bool:
+	return data != null and not _respawn_pending and _would_accept(player)
+
+
+## Dry run of take(): the same capacity rules, without side effects.
+func _would_accept(player: Player) -> bool:
+	if player == null:
+		return false
+	match data.kind:
+		PickupData.Kind.AMMO:
+			if player.weapon_host == null:
+				return false
+			return player.weapon_host.can_accept_ammo(data.weapon_id, data.amount)
+		PickupData.Kind.HEALTH:
+			return player.current_health() < player.max_health()
+	return false
 
 
 func prompt_text() -> String:
@@ -33,19 +55,18 @@ func prompt_text() -> String:
 
 ## Returns true when the crate was consumed.
 func take(player: Player) -> bool:
-	if data == null or _cooldown > 0.0 or player == null:
+	if not can_take(player):
 		return false
 	var accepted := 0
 	match data.kind:
 		PickupData.Kind.AMMO:
-			if player.weapon_host == null:
-				return false
 			accepted = player.weapon_host.add_ammo(data.weapon_id, data.amount)
 		PickupData.Kind.HEALTH:
 			accepted = int(round(player.heal(float(data.amount))))
 	if accepted <= 0:
 		return false
-	_cooldown = data.respawn_seconds
+	_cooldown = maxf(0.0, data.respawn_seconds)
+	_respawn_pending = true
 	visible = false
 	collected = true
 	taken.emit(self)
@@ -54,9 +75,10 @@ func take(player: Player) -> bool:
 
 func _process(delta: float) -> void:
 	_time += delta
-	if _cooldown > 0.0:
+	if _respawn_pending:
 		_cooldown = maxf(0.0, _cooldown - delta)
 		if _cooldown == 0.0:
+			_respawn_pending = false
 			collected = false
 			visible = true
 	if _crate != null and visible:
@@ -66,6 +88,7 @@ func _process(delta: float) -> void:
 
 func reset() -> void:
 	_cooldown = 0.0
+	_respawn_pending = false
 	collected = false
 	visible = true
 

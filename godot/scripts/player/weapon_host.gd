@@ -6,12 +6,29 @@ extends Node3D
 ## Depends on: WeaponData resources, a Camera3D for the aim ray, and any
 ## collider that implements take_damage().
 ## Failure cases: firing with an empty magazine or mid-reload is refused;
-## a pickup for a weapon the player does not carry is refused.
+## a pickup for a weapon the player does not carry is refused; a shot that
+## cannot resolve an aim point falls back to the camera forward axis.
+##
+## Aiming: the crosshair points down the camera's centre ray, and shots leave
+## the player's shoulder and converge on what that ray hits. Close range is the
+## hard case: the shoulder camera sits ~0.6 m to the side and 4.5 m back, so a
+## raptor directly in front of Jeff is not on the camera ray at all. Shots are
+## therefore fired from the player towards a focus point 40 m along the camera
+## ray when nothing is under the crosshair, which removes the parallax error at
+## contact range without changing long-range aiming (a target under the
+## crosshair is aimed at directly).
 
 signal ammo_changed(weapon_id: StringName, magazine: int, reserve: int)
 signal weapon_changed(data: WeaponData, magazine: int, reserve: int)
 signal fired(data: WeaponData, origin: Vector3, direction: Vector3)
 signal recoil(amount: float)
+signal reload_finished(weapon_id: StringName, magazine: int, reserve: int)
+
+## How far the aim probe looks before falling back to a focus point.
+const AIM_PROBE_DISTANCE := 120.0
+## Focus distance used when the crosshair is on empty air. Short enough that the
+## shoulder offset contributes almost no error over a bite's reach.
+const AIM_FOCUS_DISTANCE := 40.0
 
 @export var primary: WeaponData
 @export var secondary: WeaponData
@@ -38,7 +55,7 @@ func setup() -> void:
 		old.queue_free()
 	_models.clear()
 	for data in _available_data():
-		_states.append(WeaponState.new(data))
+		_states.append(_make_state(data))
 		var model := WeaponModel.new()
 		add_child(model)
 		model.build(data)
@@ -55,6 +72,14 @@ func _available_data() -> Array[WeaponData]:
 	if secondary != null:
 		list.append(secondary)
 	return list
+
+
+## Creates a runtime state and wires its notifications to this host, so a reload
+## that finishes between shots still reaches the HUD.
+func _make_state(data: WeaponData) -> WeaponState:
+	var state := WeaponState.new(data)
+	state.reload_finished.connect(_on_state_reload_finished.bind(state))
+	return state
 
 
 func tick(delta: float) -> void:
@@ -142,9 +167,20 @@ func add_ammo(weapon_id: StringName, amount: int) -> int:
 	return 0
 
 
+## Whether the reserve has room for at least some of `amount`. Pickups ask this
+## so availability matches what take() would actually do.
+func can_accept_ammo(weapon_id: StringName, amount: int) -> bool:
+	if amount <= 0:
+		return false
+	for state in _states:
+		if state.data.id == weapon_id:
+			return state.reserve < state.data.max_reserve
+	return false
+
+
 func reset_weapons() -> void:
 	for i in range(_states.size()):
-		_states[i] = WeaponState.new(_states[i].data)
+		_states[i] = _make_state(_states[i].data)
 	_index = 0
 	_apply_selection()
 
@@ -159,11 +195,66 @@ func _apply_selection() -> void:
 	ammo_changed.emit(state.data.id, state.magazine, state.reserve)
 
 
-func _emit_shots(data: WeaponData) -> void:
+func _on_state_reload_finished(_magazine: int, _reserve: int, state: WeaponState) -> void:
+	# One event per completed reload: the HUD clears "RELOADING" and the shot
+	# count is current even if the player never pulls the trigger again.
+	ammo_changed.emit(state.data.id, state.magazine, state.reserve)
+	reload_finished.emit(state.data.id, state.magazine, state.reserve)
+
+
+## The point shots are aimed at: whatever the crosshair is on, or a focus point
+## 40 m out when it is on nothing.
+func aim_point() -> Vector3:
+	if camera == null:
+		return global_position - global_transform.basis.z * AIM_FOCUS_DISTANCE
 	var origin := camera.global_position
 	var forward := -camera.global_transform.basis.z
-	var right := camera.global_transform.basis.x
-	var up := camera.global_transform.basis.y
+	var fallback := origin + forward * AIM_FOCUS_DISTANCE
+	if not is_inside_tree():
+		return fallback
+	var space := get_world_3d().direct_space_state
+	if space == null:
+		return fallback
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + forward * AIM_PROBE_DISTANCE, hit_mask)
+	var owner_body := _owner_body()
+	if owner_body != null:
+		query.exclude = [owner_body.get_rid()]
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return fallback
+	return hit.get("position", fallback)
+
+
+## Direction the next shot will travel, from the player's shoulder to the focus.
+func aim_direction() -> Vector3:
+	var origin := muzzle_position()
+	var focus := aim_point()
+	var direction := focus - origin
+	if direction.length() < 0.5:
+		return -camera.global_transform.basis.z if camera != null else Vector3.FORWARD
+	return direction.normalized()
+
+
+## Where bullets leave the body: the owner's aim marker, so the ray starts at
+## Jeff rather than behind him at the camera.
+func muzzle_position() -> Vector3:
+	var owner_body := _owner_body()
+	if owner_body == null:
+		return global_position
+	var marker := owner_body.get_node_or_null("AimTarget") as Node3D
+	if marker != null:
+		return marker.global_position
+	return owner_body.global_position + Vector3(0.0, 1.3, 0.0)
+
+
+func _emit_shots(data: WeaponData) -> void:
+	var origin := muzzle_position()
+	var forward := aim_direction()
+	var right := forward.cross(Vector3.UP)
+	if right.length() < 0.001:
+		right = camera.global_transform.basis.x
+	right = right.normalized()
+	var up := right.cross(forward).normalized()
 	var spread := deg_to_rad(data.spread_degrees)
 	for pellet in range(maxi(1, data.pellets)):
 		var direction := forward

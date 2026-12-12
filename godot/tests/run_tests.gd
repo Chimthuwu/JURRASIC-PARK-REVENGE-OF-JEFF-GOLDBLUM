@@ -7,7 +7,15 @@ const SUITES := [
 	"res://tests/unit/weapon_state_test.gd",
 	"res://tests/unit/health_test.gd",
 	"res://tests/unit/obstacle_grid_test.gd",
+	"res://tests/unit/navigation_test.gd",
+	"res://tests/unit/pack_formation_test.gd",
 	"res://tests/physics/senses_test.gd",
+	"res://tests/physics/territory_test.gd",
+	"res://tests/physics/leap_test.gd",
+	"res://tests/physics/jungle_nav_test.gd",
+	"res://tests/physics/pickup_test.gd",
+	"res://tests/physics/player_input_test.gd",
+	"res://tests/physics/pack_test.gd",
 	"res://tests/encounter_test.gd",
 ]
 
@@ -24,7 +32,10 @@ func _run() -> void:
 
 	for path in SUITES:
 		var script := load(path) as GDScript
-		if script == null:
+		# A suite with a parse error loads as a script that cannot be
+		# instantiated; without this guard the run dies mid-suite and never
+		# reaches quit(), which turns a failure into a timeout.
+		if script == null or not script.can_instantiate():
 			print("SUITE FAILED TO LOAD: %s" % path)
 			total_failures += 1
 			continue

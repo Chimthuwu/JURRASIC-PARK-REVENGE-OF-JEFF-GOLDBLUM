@@ -23,3 +23,7 @@ func near(actual: float, expected: float, tolerance: float, message := "") -> vo
 
 func greater(actual: float, threshold: float, message := "") -> void:
 	check(actual > threshold, "%s (expected > %.3f, got %.3f)" % [message, threshold, actual])
+
+
+func less_than(actual: float, threshold: float, message := "") -> void:
+	check(actual < threshold, "%s (expected < %.3f, got %.3f)" % [message, threshold, actual])

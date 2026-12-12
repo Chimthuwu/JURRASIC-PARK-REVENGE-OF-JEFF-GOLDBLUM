@@ -12,6 +12,7 @@ signal damaged(amount: float)
 signal died
 signal prompt_changed(text: String)
 signal view_changed(first_person: bool)
+signal pointer_released
 signal made_noise(origin: Vector3)
 signal ammo_changed(weapon_id: StringName, magazine: int, reserve: int)
 signal weapon_changed(data: WeaponData, magazine: int, reserve: int)
@@ -75,6 +76,11 @@ func _physics_process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Releasing the pointer works even while dead: the death card asks for Enter,
+	# not for the player to stay trapped in the mouse grab.
+	if _is_pointer_release(event):
+		release_pointer()
+		return
 	if is_dead:
 		return
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
@@ -222,6 +228,23 @@ func is_first_person() -> bool:
 	return camera_rig != null and camera_rig.first_person
 
 
+# --- Pointer ----------------------------------------------------------------
+
+## Escape releases the cursor so the player can leave the window; a click
+## captures it again (see _unhandled_input).
+func release_pointer() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	pointer_released.emit()
+
+
+func _is_pointer_release(event: InputEvent) -> bool:
+	if event.is_action_pressed("ui_cancel"):
+		return true
+	# Injected/scripted events may not be in the action map yet.
+	var key := event as InputEventKey
+	return key != null and key.pressed and key.keycode == KEY_ESCAPE
+
+
 # --- Health ------------------------------------------------------------------
 
 func take_damage(amount: float, _source: Node = null) -> float:
@@ -243,6 +266,10 @@ func is_alive() -> bool:
 
 func current_health() -> float:
 	return health.current if health != null else 0.0
+
+
+func max_health() -> float:
+	return health.max_health if health != null else 0.0
 
 
 func _on_health_damaged(_amount: float, remaining: float) -> void:

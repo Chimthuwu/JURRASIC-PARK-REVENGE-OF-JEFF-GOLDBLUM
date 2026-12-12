@@ -6,6 +6,11 @@ extends RefCounted
 ## tests exercise it directly. Owns the magazine, the reserve and the reload
 ## timer; the WeaponData resource stays shared and read-only.
 
+## Emitted when a reload finishes and rounds have moved from reserve to
+## magazine. The HUD needs this: without it it only learned about ammo changes
+## on the next shot or weapon switch.
+signal reload_finished(magazine: int, reserve: int)
+
 var data: WeaponData
 var magazine := 0
 var reserve := 0
@@ -88,6 +93,8 @@ func _finish_reload() -> void:
 	var moved: int = mini(needed, reserve)
 	magazine += moved
 	reserve -= moved
+	if moved > 0:
+		reload_finished.emit(magazine, reserve)
 
 
 ## Test/support helper: run a reload to completion without waiting in real time.

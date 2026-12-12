@@ -1,6 +1,29 @@
-[gd_resource type="Resource" script_class="CreatureSpecies" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CreatureSpecies" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/creature_species.gd" id="1_species"]
+[ext_resource type="Script" path="res://scripts/creatures/attacks/bite_attack.gd" id="2_bite"]
+[ext_resource type="Script" path="res://scripts/creatures/attacks/leap_attack.gd" id="3_leap"]
+
+[sub_resource type="Resource" id="Resource_bite"]
+script = ExtResource("2_bite")
+id = &"bite"
+damage = 15.0
+interval = 1.1
+min_range = 0.0
+max_range = 2.9
+strike_at = 0.32
+recover = 0.34
+
+[sub_resource type="Resource" id="Resource_leap"]
+script = ExtResource("3_leap")
+id = &"leap"
+damage = 20.0
+interval = 3.0
+min_range = 3.6
+max_range = 7.0
+duration = 0.55
+arc_height = 1.1
+landing_reach = 2.4
 
 [resource]
 script = ExtResource("1_species")
@@ -16,19 +39,13 @@ field_of_view_degrees = 110.0
 hearing_range = 72.0
 alert_duration = 0.55
 leash_radius = 38.0
+leash_reenter_ratio = 0.8
 stand_off = 2.1
 wait_ring = 4.8
 no_circle_time = 8.0
-front_spread_degrees = 15.0
 circle_speed_multiplier = 0.55
 flinch_speed_multiplier = 0.35
 flinch_duration = 0.12
-bite_damage = 15.0
-bite_interval = 1.1
-bite_windup = 0.32
-bite_reach = 2.9
-leap_damage = 20.0
-leap_interval = 3.0
-leap_min_range = 3.6
-leap_max_range = 7.0
-leap_duration = 0.55
+separation_radius = 1.9
+separation_weight = 0.8
+attacks = Array[Resource]([SubResource("Resource_bite"), SubResource("Resource_leap")])

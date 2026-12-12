@@ -5,10 +5,13 @@ extends Node3D
 ## to creatures, and owns the win/lose/restart cycle. Movement, combat and
 ## presentation stay in their own systems.
 ##
-## Owns: encounter phase, spawn roster, respawn timer, objective text.
+## Owns: encounter phase, spawn roster, corpses awaiting cleanup, respawn timer,
+## objective text, attacker and formation assignment.
 ## Depends on: Player, Hud, JungleLevel, creature scenes and GameplayTuning.
 ## Failure cases: a missing raptor scene logs an error and still lets the player
-## walk the level; restarting always rebuilds the roster from scratch.
+## walk the level; restarting rebuilds the roster from scratch and frees every
+## creature it ever spawned, dead or alive, so repeated restarts cannot pile up
+## bodies.
 
 ## Read-only methods a live session may call for inspection.
 const GDA_CALLABLE := ["snapshot"]
@@ -31,6 +34,9 @@ signal objective_changed(text: String)
 var phase: Phase = Phase.RUNNING
 
 var _roster: Array[Creature] = []
+## Bodies are kept in the world after death so the player sees the kill, but the
+## director still owns them: they are freed with the rest of the cast on restart.
+var _bodies: Array[Creature] = []
 var _grace := 0.0
 var _respawn_timer := 0.0
 
@@ -73,13 +79,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- Lifecycle ---------------------------------------------------------------
 
 func start_encounter() -> void:
-	for creature in _roster:
-		if is_instance_valid(creature):
-			# Detach before queueing so the replacement spawn keeps its scene name.
-			if creature.get_parent() != null:
-				creature.get_parent().remove_child(creature)
-			creature.queue_free()
-	_roster.clear()
+	_clear_cast()
 	for node in get_tree().get_nodes_in_group("pickups"):
 		var pickup := node as Pickup
 		if pickup != null:
@@ -110,18 +110,41 @@ func roster() -> Array[Creature]:
 	return _roster
 
 
+## Corpses still lying in the world; they are cleaned up on restart.
+func body_count() -> int:
+	var count := 0
+	for body in _bodies:
+		if is_instance_valid(body):
+			count += 1
+	return count
+
+
+## Creature nodes currently parented to the Creatures container.
+func creature_node_count() -> int:
+	var count := 0
+	for child in creatures.get_children():
+		if child is Creature:
+			count += 1
+	return count
+
+
 # --- Spawning ----------------------------------------------------------------
 
 func _spawn_roster() -> void:
 	if raptor_scene == null:
 		return
-	for index in range(maxi(1, tuning.raptor_count)):
+	var count := maxi(1, tuning.raptor_count)
+	for index in range(count):
 		var raptor := raptor_scene.instantiate() as Creature
 		if raptor == null:
 			push_error("raptor_scene root is not a Creature")
 			return
-		var offset := Vector3(float(index) * 1.6 - float(tuning.raptor_count - 1) * 0.8, 0.0, 0.0)
+		var offset := Vector3(float(index) * 1.6 - float(count - 1) * 0.8, 0.0, 0.0)
 		raptor.spawn_home = tuning.raptor_spawn + offset
+		# Stable pack identity: assigned once per spawn, never recomputed from
+		# distance, so a creature keeps its place in the formation.
+		raptor.formation_index = index
+		raptor.pack_size = count
 		creatures.add_child(raptor)
 		raptor.global_position = raptor.spawn_home
 		raptor.rotation.y = 0.0
@@ -132,8 +155,30 @@ func _spawn_roster() -> void:
 		_roster.append(raptor)
 
 
+## Frees every creature this encounter ever spawned, plus anything else that was
+## left in the container. Detaching before queue_free keeps the scene names free
+## for the replacement roster.
+func _clear_cast() -> void:
+	for creature in _roster:
+		_dispose(creature)
+	_roster.clear()
+	for body in _bodies:
+		_dispose(body)
+	_bodies.clear()
+	for child in creatures.get_children():
+		_dispose(child)
+
+
+func _dispose(node: Node) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	if node.get_parent() != null:
+		node.get_parent().remove_child(node)
+	node.queue_free()
+
+
 func _begin_hunt() -> void:
-	# The raptor has already been tracking; after the grace period it commits.
+	# The pack has already been tracking; after the grace period it commits.
 	for creature in _roster:
 		if is_instance_valid(creature) and creature.is_alive() and creature.state in [Creature.State.IDLE, Creature.State.RETURN]:
 			creature.enter_combat(player)
@@ -166,7 +211,9 @@ func _on_creature_alerted(_creature: Creature) -> void:
 
 func _on_creature_died(creature: Creature) -> void:
 	_roster.erase(creature)
-	if remaining_creatures() == 0:
+	if is_instance_valid(creature) and not _bodies.has(creature):
+		_bodies.append(creature)
+	if phase == Phase.RUNNING and remaining_creatures() == 0:
 		_complete()
 
 
@@ -186,7 +233,7 @@ func _complete() -> void:
 	phase = Phase.CLEARED
 	phase_changed.emit(phase)
 	_refresh_objective()
-	hud.show_card("THE CLEARING IS YOURS", "One raptor down.\nThe rest of Isla Sauna is still out there.", "Press Enter to run it again")
+	hud.show_card("THE CLEARING IS YOURS", "The pack is down.\nThe rest of Isla Sauna is still out there.", "Press Enter to run it again")
 	hud.say("That's a big pile of... nope.", 4.0)
 
 
@@ -209,6 +256,8 @@ func snapshot() -> Dictionary:
 	return {
 		"phase": phase,
 		"remaining": remaining_creatures(),
+		"bodies": body_count(),
+		"creature_nodes": creature_node_count(),
 		"player_health": player.current_health(),
 		"player_alive": player.is_alive(),
 		"first_person": player.is_first_person(),

@@ -29,7 +29,9 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.seed = world_seed
-	grid = ObstacleGrid.new(Rect2(-38.0, -36.0, 76.0, 74.0), 1.0)
+	# The region covers the whole planted jungle (palms reach ~46 m out), so every
+	# collidable trunk has a cell of its own; anything outside is not walkable.
+	grid = ObstacleGrid.new(Rect2(-50.0, -50.0, 100.0, 100.0), 1.0)
 	_build_lighting()
 	_build_ground()
 	_build_ruins()
@@ -160,10 +162,10 @@ func _build_jungle() -> void:
 	for i in range(46):
 		var angle := _rng.randf_range(0.0, TAU)
 		var radius := _rng.randf_range(32.0, 46.0)
-		_add_palm(Vector3(cos(angle) * radius, 0.0, sin(angle) * radius), _rng.randf_range(1.0, 1.6), angle, false)
+		_add_palm(Vector3(cos(angle) * radius, 0.0, sin(angle) * radius), _rng.randf_range(1.0, 1.6), angle)
 
 
-func _add_palm(base: Vector3, scale: float, angle: float, register := true) -> void:
+func _add_palm(base: Vector3, scale: float, angle: float) -> void:
 	var trunk := StaticBody3D.new()
 	trunk.position = base
 	var shape := CollisionShape3D.new()
@@ -195,8 +197,9 @@ func _add_palm(base: Vector3, scale: float, angle: float, register := true) -> v
 			LEAF_LIGHT if i % 2 == 0 else LEAF,
 			Vector3(0, 0, 1.05 * scale)
 		)
-	if register:
-		grid.add_obstacle(Rect2(base.x - 0.6, base.z - 0.6, 1.2, 1.2), 0.5)
+	# Every palm is solid and every solid palm is in the nav grid: the trunk ring
+	# used to be invisible to pathing, so creatures would walk through the trunks.
+	grid.add_obstacle(Rect2(base.x - 0.6, base.z - 0.6, 1.2, 1.2), 0.5)
 
 
 func _build_understory() -> void:
