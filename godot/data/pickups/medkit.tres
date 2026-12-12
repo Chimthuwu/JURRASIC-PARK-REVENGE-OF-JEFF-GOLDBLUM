@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PickupData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/pickup_data.gd" id="1_pickup"]
+
+[resource]
+script = ExtResource("1_pickup")
+kind = 1
+display_name = "Field medkit"
+weapon_id = &"rifle"
+amount = 45
+tint = Color(0.86, 0.9, 0.84, 1)
+respawn_seconds = 60.0

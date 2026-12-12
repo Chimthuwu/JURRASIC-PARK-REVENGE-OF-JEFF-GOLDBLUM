@@ -4,19 +4,20 @@ import { add, joint, mat, ball, box } from './geo.js';
 // Original low-poly silhouettes, assembled from jointed primitive anatomy.
 export function createDinosaur(type) {
   const root = new THREE.Group();
-  // Restrained naturalistic pigments: avoid the old fluorescent lime toy look.
+  // Rebuilt species silhouettes with restrained, naturalistic pigments.
   const palettes = {
-    dilophosaurus: ['#766b45', '#c1aa79'], triceratops: ['#566247', '#b6a77d'],
-    trex: ['#393d32', '#ab8b5d'], hunter: ['#70694a', '#c0aa7d'],
+    dilophosaurus: ['#625b43', '#b9a982'], triceratops: ['#465843', '#c2b28a'],
+    trex: ['#343c32', '#a58b63'], hunter: ['#645d43', '#b7a47c'],
   };
   const [skinColor, bellyColor] = palettes[type] || palettes.hunter;
   const skin = mat(skinColor, { emissive: skinColor, emissiveIntensity: 0.07, roughness: 0.88 }), belly = mat(bellyColor, { emissive: bellyColor, emissiveIntensity: 0.04 }), dark = mat('#30261e'), boneMat = mat('#e4d7ad'), eye = mat('#e6b03d', { emissive: '#714000' });
   const body = joint(root, 0, type === 'trex' ? 2.15 : type === 'triceratops' ? 1.25 : 1.05, 0);
   const scale = type === 'trex' ? 2.25 : type === 'triceratops' ? 1.8 : 1;
-  const torso = add(body, new THREE.SphereGeometry(1, type === 'dilophosaurus' ? 12 : 10, 7), skin, 0, 0, 0);
-  torso.scale.set(type === 'dilophosaurus' ? 0.42 : 0.58 * scale,
-    (type === 'dilophosaurus' ? 0.39 : 0.48) * scale,
-    (type === 'dilophosaurus' ? 1.22 : 1.05) * scale);
+  const torso = add(body, new THREE.SphereGeometry(1, 14, 9), skin, 0, 0, 0);
+  const trike = type === 'triceratops', dilo = type === 'dilophosaurus';
+  torso.scale.set(dilo ? 0.37 : trike ? 0.82 * scale : 0.62 * scale,
+    (dilo ? 0.37 : trike ? 0.57 : 0.48) * scale,
+    (dilo ? 1.18 : trike ? 1.2 : 1.05) * scale);
   add(body, new THREE.SphereGeometry(0.5, 8, 6), belly, 0, -0.17 * scale, 0.18 * scale).scale.set(0.85, 0.55, 1.5);
   const neck = joint(body, 0, 0.12 * scale, 0.68 * scale);
   add(neck, new THREE.CylinderGeometry(0.18 * scale, 0.3 * scale, 0.95 * scale, 7), skin, 0, 0.28 * scale, 0.3 * scale).rotation.x = -0.52;
@@ -45,21 +46,20 @@ export function createDinosaur(type) {
     }
   }
   let frill = null;
-  if (type === 'dilophosaurus') {
+  if (dilo) {
     // Long, low tail and slender neck distinguish this small ambush hunter
     // from the heavier two-legged theropods.
-    add(body, new THREE.ConeGeometry(0.31, 2.25, 8), skin, 0, -0.08, -1.55).rotation.x = -Math.PI / 2;
     const throat = add(neck, new THREE.CylinderGeometry(0.14, 0.22, 0.78, 8), belly, 0, 0.32, 0.32);
     throat.rotation.x = -0.52;
     frill = new THREE.Group(); head.add(frill); frill.position.set(0, 0.06, -0.12);
     const frillMat = mat('#a84c31', { emissive: '#4d2015', emissiveIntensity: 0.08, side: THREE.DoubleSide });
-    const fan = add(frill, new THREE.CircleGeometry(0.58, 10, 0, Math.PI), frillMat, 0, 0, -0.1);
-    fan.scale.set(1, 1.15, 1);
-    for (let i=-2;i<=2;i++) {
-      const ray = add(frill, new THREE.ConeGeometry(0.075, 0.42, 5), frillMat, i*0.18, 0.31, -0.09);
-      ray.rotation.z = -i*0.28;
+    const fan = add(frill, new THREE.CircleGeometry(0.62, 12, 0, Math.PI), frillMat, 0, 0, -0.1);
+    fan.scale.set(1, 1.08, 1);
+    for (let i=-3;i<=3;i++) {
+      const ray = add(frill, new THREE.ConeGeometry(0.045, 0.34, 5), boneMat, i*0.15, 0.28 + (1-Math.abs(i)/4)*0.08, -0.06);
+      ray.rotation.z = -i*0.2;
     }
-    frill.scale.set(0.48, 0.48, 0.72);
+    frill.scale.set(0.68, 0.72, 0.8);
   }
   for (const side of [-1, 1]) {
     add(head, ball(0.065 * scale, 7, 5), eye, side * 0.23 * scale, 0.12 * scale, 0.38 * scale, false);
@@ -67,15 +67,15 @@ export function createDinosaur(type) {
        const crest = add(head, new THREE.ConeGeometry(0.16, 0.55, 6), mat('#786746'), side * 0.2, 0.42, 0.05);
       crest.rotation.z = side * 0.35;
     }
-    if (type === 'triceratops') {
-      const horn = add(head, new THREE.ConeGeometry(0.12, 0.68, 5), mat('#e4d7ad'), side * 0.22, 0.31, 0.55 * scale);
+    if (trike) {
+      const horn = add(head, new THREE.ConeGeometry(0.14 * scale, 0.86 * scale, 6), boneMat, side * 0.34 * scale, 0.3 * scale, 0.7 * scale);
       horn.rotation.x = Math.PI / 2;
       add(head, new THREE.ConeGeometry(0.1, 0.58, 5), mat('#e4d7ad'), side * 0.42, 0.03, -0.02);
     }
   }
-  if (type === 'triceratops') {
-     const frillMat = mat('#667451', { roughness: 0.93 });
-     add(head, new THREE.SphereGeometry(0.7, 12, 8), frillMat, 0, 0.12, -0.35).scale.set(1.45, 1.18, 0.34);
+  if (trike) {
+     const frillMat = mat('#56674a', { roughness: 0.93 });
+     add(head, new THREE.SphereGeometry(0.72, 14, 9), frillMat, 0, 0.13, -0.42).scale.set(1.55, 1.28, 0.28);
      add(head, new THREE.ConeGeometry(0.15, 0.72, 5), boneMat, 0, 0.44, 0.62).rotation.x = Math.PI / 2;
      for (let i = -3; i <= 3; i++) {
        const spike = add(head, new THREE.ConeGeometry(0.075, 0.34, 5), boneMat,
@@ -84,10 +84,12 @@ export function createDinosaur(type) {
      }
   }
   const tail = joint(body, 0, -0.05 * scale, -0.65 * scale);
-  add(tail, new THREE.ConeGeometry(0.42 * scale, 1.9 * scale, 7), skin, 0, 0, -0.7 * scale).rotation.x = -Math.PI / 2;
+  const tailLength = trike ? 0.72 : 1.9;
+  add(tail, new THREE.ConeGeometry((trike ? 0.22 : 0.42) * scale, tailLength * scale, 7),
+    skin, 0, 0, -tailLength * scale * 0.42).rotation.x = -Math.PI / 2;
   const legs = [];
-  const legPositions = type === 'triceratops'
-    ? [[-0.34,-0.42],[0.34,-0.42],[-0.34,0.38],[0.34,0.38]]
+   const legPositions = trike
+     ? [[-0.43,-0.42],[0.43,-0.42],[-0.43,0.42],[0.43,0.42]]
     : [[-0.34,-0.25],[0.34,-0.25]];
   for (const [side, foreAft] of legPositions) {
     const leg = joint(body, side * scale, -0.3 * scale, foreAft * scale);

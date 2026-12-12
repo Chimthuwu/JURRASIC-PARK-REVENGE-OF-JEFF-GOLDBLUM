@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="GameplayTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/gameplay_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+player_max_health = 150.0
+walk_speed = 4.2
+sprint_speed = 7.5
+ground_acceleration = 40.0
+jump_velocity = 7.4
+gravity = 22.0
+coyote_time = 0.12
+jump_buffer = 0.14
+eye_height = 1.62
+respawn_delay = 2.5
+start_position = Vector3(0, 0, 16)
+start_yaw_degrees = 0.0
+camera_distance = 4.5
+aim_distance = 2.7
+shoulder_offset = 0.6
+camera_height = 1.72
+field_of_view = 60.0
+aim_field_of_view = 46.0
+look_sensitivity = 0.0026
+min_pitch = -0.6
+max_pitch = 0.7
+camera_follow = 18.0
+key_yaw_rate = 2.2
+key_pitch_rate = 1.3
+pickup_reach = 2.4
+pickup_respawn = 40.0
+raptor_spawn = Vector3(-9, 0, -10)
+raptor_count = 1

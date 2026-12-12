@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="CreatureSpecies" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/creature_species.gd" id="1_species"]
+
+[resource]
+script = ExtResource("1_species")
+id = &"velociraptor"
+display_name = "Velociraptor"
+max_health = 60.0
+body_radius = 0.55
+body_height = 1.6
+move_speed = 6.8
+turn_speed = 9.0
+sight_range = 30.0
+field_of_view_degrees = 110.0
+hearing_range = 72.0
+alert_duration = 0.55
+leash_radius = 38.0
+stand_off = 2.1
+wait_ring = 4.8
+no_circle_time = 8.0
+front_spread_degrees = 15.0
+circle_speed_multiplier = 0.55
+flinch_speed_multiplier = 0.35
+flinch_duration = 0.12
+bite_damage = 15.0
+bite_interval = 1.1
+bite_windup = 0.32
+bite_reach = 2.9
+leap_damage = 20.0
+leap_interval = 3.0
+leap_min_range = 3.6
+leap_max_range = 7.0
+leap_duration = 0.55

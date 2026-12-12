@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"rifle"
+display_name = "Park Rifle"
+kind = 0
+damage = 15.0
+pellets = 1
+spread_degrees = 0.0
+shots_per_second = 9.0
+range_meters = 90.0
+recoil = 0.006
+magazine_size = 30
+starting_reserve = 90
+max_reserve = 240
+reload_seconds = 1.4
+pickup_amount = 60
+muzzle_color = Color(1, 0.82, 0.45, 1)
+body_color = Color(0.16, 0.17, 0.15, 1)

@@ -170,7 +170,18 @@ export function createPack(scene, events) {
         const ox = r.x - other.x, oz = r.z - other.z, d = Math.hypot(ox, oz);
         if (d < 1.1 && d > 0.001) { r.x += (ox / d) * (1.1 - d) * 0.3; r.z += (oz / d) * (1.1 - d) * 0.3; }
       }
-      pushOut(r, R.radius);
+       pushOut(r, R.radius);
+       // Navigation routes around scenery but cannot account for a moving
+       // target outside the home range. Enforce the territory after separation
+       // so an alerted pack never drags Jeff across the island.
+       const homeDx = r.x - r.home.x, homeDz = r.z - r.home.z;
+       const homeDistance = Math.hypot(homeDx, homeDz);
+       if (homeDistance > R.leash) {
+         const scale = (R.leash - 0.15) / homeDistance;
+         r.x = r.home.x + homeDx * scale;
+         r.z = r.home.z + homeDz * scale;
+         r.state = 'return'; r.attack = null; r.y = 0;
+       }
     }
   };
 

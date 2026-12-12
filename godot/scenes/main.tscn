@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/level/encounter.gd" id="1_encounter"]
+[ext_resource type="Script" path="res://scripts/level/jungle_level.gd" id="2_jungle"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://scenes/raptor.tscn" id="4_raptor"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="5_hud"]
+[ext_resource type="Script" path="res://scripts/items/pickup.gd" id="6_pickup"]
+[ext_resource type="Resource" path="res://data/pickups/ammo_rifle.tres" id="7_ammo"]
+[ext_resource type="Resource" path="res://data/pickups/ammo_shells.tres" id="8_shells"]
+[ext_resource type="Resource" path="res://data/pickups/medkit.tres" id="9_medkit"]
+[ext_resource type="Resource" path="res://data/tuning/gameplay.tres" id="10_tuning"]
+
+[node name="Encounter" type="Node3D"]
+script = ExtResource("1_encounter")
+tuning = ExtResource("10_tuning")
+raptor_scene = ExtResource("4_raptor")
+
+[node name="Jungle" type="Node3D" parent="."]
+script = ExtResource("2_jungle")
+
+[node name="Creatures" type="Node3D" parent="."]
+
+[node name="Pickups" type="Node3D" parent="."]
+
+[node name="RifleAmmo" type="Node3D" parent="Pickups"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 8)
+script = ExtResource("6_pickup")
+data = ExtResource("7_ammo")
+
+[node name="Shells" type="Node3D" parent="Pickups"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 2)
+script = ExtResource("6_pickup")
+data = ExtResource("8_shells")
+
+[node name="Medkit" type="Node3D" parent="Pickups"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 12)
+script = ExtResource("6_pickup")
+data = ExtResource("9_medkit")
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 16)
+
+[node name="Hud" parent="." instance=ExtResource("5_hud")]

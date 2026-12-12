@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"shotgun"
+display_name = "Franchise 12-Gauge"
+kind = 1
+damage = 2.4
+pellets = 8
+spread_degrees = 4.87
+shots_per_second = 0.8
+range_meters = 48.0
+recoil = 0.02
+magazine_size = 8
+starting_reserve = 24
+max_reserve = 48
+reload_seconds = 2.2
+pickup_amount = 12
+muzzle_color = Color(1, 0.76, 0.38, 1)
+body_color = Color(0.12, 0.12, 0.12, 1)

@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
+[ext_resource type="Resource" path="res://data/tuning/gameplay.tres" id="2_tuning"]
+[ext_resource type="Script" path="res://scripts/core/health.gd" id="3_health"]
+[ext_resource type="Script" path="res://scripts/models/jeff_model.gd" id="4_model"]
+[ext_resource type="Script" path="res://scripts/player/player_camera.gd" id="5_camera"]
+[ext_resource type="Script" path="res://scripts/player/weapon_host.gd" id="6_weapons"]
+[ext_resource type="Resource" path="res://data/weapons/rifle.tres" id="7_rifle"]
+[ext_resource type="Resource" path="res://data/weapons/shotgun.tres" id="8_shotgun"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.35
+height = 1.8
+
+[node name="Player" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_player")
+tuning = ExtResource("2_tuning")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("4_model")
+
+[node name="AimTarget" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("3_health")
+max_health = 150.0
+
+[node name="Head" type="Node3D" parent="."]
+top_level = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
+
+[node name="CameraRig" type="Node3D" parent="Head"]
+script = ExtResource("5_camera")
+
+[node name="Pitch" type="Node3D" parent="Head/CameraRig"]
+
+[node name="Camera" type="Camera3D" parent="Head/CameraRig/Pitch"]
+current = true
+fov = 60.0
+near = 0.05
+far = 320.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0, 4.5)
+
+[node name="WeaponHost" type="Node3D" parent="Head/CameraRig/Pitch/Camera"]
+transform = Transform3D(0.85, 0, 0.03, 0, 0.85, 0, -0.03, 0, 0.85, 0.22, -0.21, -0.52)
+script = ExtResource("6_weapons")
+primary = ExtResource("7_rifle")
+secondary = ExtResource("8_shotgun")

@@ -262,6 +262,17 @@ export function createDinosaurs(scene, events) {
             }
           }
           pushOut(d, d.type==='trex'?1.35:d.type==='triceratops'?1.1:0.5);
+          // Keep the whole group in its authored territory after obstacle
+          // push-out; the T-Rex home is the northern paddock.
+          const homeDistance = Math.hypot(d.x - d.home.x, d.z - d.home.z);
+          const territory = d.type === 'trex' ? T.trex.leash : d.type === 'triceratops'
+            ? T.triceratops.leash : d.pack === null ? T.raptor.leash : T.dilophosaurus.leash;
+          if (homeDistance > territory) {
+            const scale = (territory - 0.2) / homeDistance;
+            d.x = d.home.x + (d.x - d.home.x) * scale;
+            d.z = d.home.z + (d.z - d.home.z) * scale;
+            d.state = 'return'; d.windup = ''; d.timer = 0;
+          }
         }
         if (g.key === 'free' && g.alerted && alive.every(d => d.state === 'idle' || d.state === 'return')) {
           const allHome = alive.every(d => Math.hypot(d.x-d.home.x,d.z-d.home.z) < 0.6);

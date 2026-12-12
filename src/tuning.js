@@ -15,7 +15,8 @@ export const T = {
    jeep: { power: 24, brake: 22, drag: 1.05, maxSpeed: 23, reverse: 7, steer: 2.2, grip: 5.5, handbrakeGrip: 1.15, handbrakeBrake: 14, driftThreshold: 3, steerReference: 14, reach: 3.4, radius: 1.35, start: { x: -2.7, z: 41 },
      // Place the first Jeep on the helipad's northbound approach.
      spawns: [{ x: 0, z: 37, heading: -Math.PI / 2 }, { x: 12, z: 38, heading: -Math.PI / 2 }] },
-  chase: { triggerRange: 78, breakAway: 22, escapeSeconds: 15, catchRange: 4.1, catchDamage: 65 },
+   chase: { triggerRange: 78, breakAway: 22, escapeSeconds: 15, catchRange: 4.1, catchDamage: 65 },
+   senses: { gunshotAlert: 72 },
   power: { smashRange: 16, repairReach: 3.4, smashCooldown: 25 },
   camera: { distance: 4.5, aimDistance: 2.7, fov: 60, aimFov: 46, shoulder: 0.6, height: 1.72,
     minPitch: -0.3, maxPitch: 1.0, keyYaw: 2.2, keyPitch: 1.3, sensitivity: 0.0026, follow: 22 },
@@ -34,7 +35,7 @@ export const T = {
   quips: { lineCooldown: 30, gap: 3.5, idleAfter: 9 },
   intro: { length: 8, laughAt: 3.5, skipAfter: 0.5 },
   banner: 8,
-   world: { roadWidth: 8.2, jeepProbeForward: 1.75, jeepProbeSide: 0.86, dinosaurJeepClearance: 2.65, playerJeepClearance: 1.85, shoulderCamera: 8, roadShoulder: 16 },
+    world: { roadWidth: 8.2, jeepProbeForward: 1.75, jeepProbeSide: 0.86, jeepGateOpenReach: 6, dinosaurJeepClearance: 2.65, playerJeepClearance: 1.85, shoulderCamera: 8, roadShoulder: 16 },
   // One continuous island, with the northern territory and lateral service loops
   // inside the same playable bounds.
    bounds: { x: 76, north: -118, south: 124 },

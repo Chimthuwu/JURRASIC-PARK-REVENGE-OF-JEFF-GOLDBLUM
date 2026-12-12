@@ -140,8 +140,9 @@ function toggleView() {
 addEventListener('keydown', (event) => {
   if (event.code !== 'F8' || event.repeat || game.phase !== 'playing') return;
   event.preventDefault();
+  event.stopPropagation();
   toggleView();
-});
+}, { capture: true });
 
 function smashGenerator() {
   const site = world.power;
@@ -377,6 +378,16 @@ function carCollision(x,z) {
 function stepJeep(dt, move) {
   const trex=dinos.groups.trex.entities[0];
   const distance=trex?.alive ? Math.hypot(trex.x-car.x,trex.z-car.y) : Infinity;
+  // The service gates are interactive on foot, but a driver has no way to
+  // leave the seat and press E without abandoning the chase. Swing a nearby
+  // paddock gate open as the Jeep approaches so the northbound road stays
+  // genuinely traversable.
+  const approachingGate = world.fences.gateNear(car.x, car.y, T.world.jeepGateOpenReach);
+  if (approachingGate && !approachingGate.gate.open) {
+    world.fences.toggleGate(approachingGate.gate);
+    audio.gate(true);
+    happened('vehicle-gate-open');
+  }
    const inNorthTerritory = trex?.alive && Math.hypot(car.x-trex.home.x,car.y-trex.home.z) <= T.trex.leash;
    if (occupied && trex?.alive && !chase.active && (distance<T.chase.triggerRange || inNorthTerritory)) {
     chase.active=true; chase.escapeTime=0; dinos.alert(trex.group); quips.say('chaseStart');
@@ -576,6 +587,13 @@ function shoot() {
     if (i === 0 || hit) effects.shot(tmpFrom, tmpTo);
   }
   audio.gunshot();
+  // Gunfire carries across the paddock. A pack may investigate the sound even
+  // when the round misses; damage and pack objectives still require a real hit.
+  const soundRadius = T.senses.gunshotAlert;
+  for (const group of Object.values(dinos.groups)) {
+    if (!group.alerted && group.entities.some((d) => d.alive &&
+      Math.hypot(d.x - from.x, d.z - from.z) <= soundRadius)) dinos.alert(group);
+  }
   if (game.weapon === 'shotgun') cueCounts.shotgunBlast++;
   orbit.pitch = Math.max(T.camera.minPitch, orbit.pitch - (game.weapon === 'rifle' ? T.rifle.recoil : 0.025));
   happened('shot');
@@ -980,7 +998,9 @@ function draw() {
          const spot=cameraSpot({x:car.x,y:5.5,z:car.y},carOrbit,physics.ray,{distance:T.world.shoulderCamera,minDistance:5});
          eye.set(spot.position.x,spot.position.y,spot.position.z);
          target.set(car.x+Math.cos(lookYaw)*20,2.1+Math.sin(orbit.pitch)*7,car.y+Math.sin(lookYaw)*20);
-         camera.position.lerp(eye,Math.min(1,dt*7)); camera.lookAt(target);
+          if (following) camera.position.lerp(eye,Math.min(1,dt*7));
+          else camera.position.copy(eye);
+          camera.lookAt(target);
          const speed=Math.min(1,Math.abs(speedOf(car))/T.jeep.maxSpeed);
          camera.fov+=((68+speed*9)-camera.fov)*Math.min(1,dt*4);
        }
